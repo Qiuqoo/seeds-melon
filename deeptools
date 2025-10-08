@@ -1,0 +1,85 @@
+computeMatrix scale-regions \
+    -R /data2/users/Qiuqoo/zhonggua/deeptools/TE.bed \
+    -S WGBS01_1_val_1.bw WGBS02_1_val_1.bw WGBS03_1_val_1.bw WGBS04_1_val_1.bw WGBS05_1_val_1.bw WGBS06_1_val_1.bw WGBS501_1_val_1.bw WGBS502_1_val_1.bw WGBS503_1_val_1.bw WGBS504_1_val_1.bw WGBS505_1_val_1.bw WGBS506_1_val_1.bw\
+	--beforeRegionStartLength 2000 --regionBodyLength 2000 --afterRegionStartLength 2000  \
+    --skipZeros \
+	-p max \
+    -o /data2/users/Qiuqoo/zhonggua/deeptools/TE_matrix.mat.gz 
+
+computeMatrix scale-regions \
+    -R /data2/users/Qiuqoo/zhonggua/deeptools/genes.bed \
+    -S WGBS01_1_val_1.bw WGBS02_1_val_1.bw WGBS03_1_val_1.bw WGBS04_1_val_1.bw WGBS05_1_val_1.bw WGBS06_1_val_1.bw WGBS501_1_val_1.bw WGBS502_1_val_1.bw WGBS503_1_val_1.bw WGBS504_1_val_1.bw WGBS505_1_val_1.bw WGBS506_1_val_1.bw\
+	--beforeRegionStartLength 2000 --regionBodyLength 2000 --afterRegionStartLength 2000  \
+    --skipZeros \
+	-p max \
+    -o /data2/users/Qiuqoo/zhonggua/deeptools/gene_matrix.mat.gz 
+
+#################################################################################
+
+# 进入目录（可选）
+cd /data2/users/Qiuqoo/zhonggua/deeptools
+
+# 生成索引
+samtools faidx ChineseLong_genome_v3.fa
+
+# 提取染色体名与长度
+cut -f1,2 ChineseLong_genome_v3.fa.fai > ChineseLong_genome_v3.chrom.sizes
+
+
+# 合并为中间 wig 文件
+bigWigMerge \
+  WGBS01_1_val_1.bw \
+  WGBS02_1_val_1.bw \
+  WGBS03_1_val_1.bw \
+  WGBS04_1_val_1.bw \
+  WGBS05_1_val_1.bw \
+  WGBS06_1_val_1.bw \
+  WGBS.wig
+
+# 取平均值（可选：如果想要平均信号）
+awk '{sum[$1" "$2" "$3]+=$4; count[$1" "$2" "$3]++} 
+     END{for(i in sum){split(i,a," "); print a[1],a[2],a[3],sum[i]/count[i]}}' \
+     WGBS.wig > WGBS_avg.wig
+
+# 转回 BigWig
+wigToBigWig WGBS_avg.wig ChineseLong_genome_v3.chrom.sizes WGBS_avg.bw
+
+bigWigMerge \
+  WGBS501_1_val_1.bw \
+  WGBS502_1_val_1.bw \
+  WGBS503_1_val_1.bw \
+  WGBS504_1_val_1.bw \
+  WGBS505_1_val_1.bw \
+  WGBS506_1_val_1.bw \
+  WGBS50.wig
+
+# 取平均值（可选：如果想要平均信号）
+awk '{sum[$1" "$2" "$3]+=$4; count[$1" "$2" "$3]++} 
+     END{for(i in sum){split(i,a," "); print a[1],a[2],a[3],sum[i]/count[i]}}' \
+     WGBS50.wig > WGBS50_avg.wig
+
+# 转回 BigWig
+wigToBigWig WGBS50_avg.wig ChineseLong_genome_v3.chrom.sizes WGBS50_avg.bw
+############
+computeMatrix scale-regions \
+    -R /data2/users/Qiuqoo/zhonggua/deeptools/TE.bed \
+    -S WGBS50_avg.bw WGBS_avg.bw\
+	--beforeRegionStartLength 2000 --regionBodyLength 2000 --afterRegionStartLength 2000  \
+    --skipZeros \
+	-p max \
+    -o /data2/users/Qiuqoo/zhonggua/deeptools/TE_avg_matrix.mat.gz 
+
+computeMatrix scale-regions \
+    -R /data2/users/Qiuqoo/zhonggua/deeptools/genes.bed \
+    -S WGBS50_avg.bw WGBS_avg.bw\
+	--beforeRegionStartLength 2000 --regionBodyLength 2000 --afterRegionStartLength 2000  \
+    --skipZeros \
+	-p max \
+    -o /data2/users/Qiuqoo/zhonggua/deeptools/gene_avg_matrix.mat.gz 
+#################################################################################
+plotProfile -m TE_matrix.mat.gz  -out TE.pdf --plotTitle "TE"
+plotProfile -m gene_matrix.mat.gz  -out gene.pdf --plotTitle "Gene"
+
+	
+	
+	
